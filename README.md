@@ -18,21 +18,29 @@ ud_converter/
 ├── corrector.py
 ├── morphosyntax/
 │   ├── pos_categories/
+│   ├── helpers.py
 │   ├── preconversion.py
 │   ├── conversion.py
 │   ├── postconversion.py
 │   └── morphosyntax.py
-├──dependency/
+├── dependency/
 │   ├── structures/
+│   ├── edges.py
 │   ├── labels.py
 │   ├── preconversion.py
-│   └── conversion.py
+│   ├── conversion.py
+│   └── postconversion.py
 ├── utils/
 │   ├── classes.py
 │   ├── constants.py
 │   ├── io.py
 │   └── logger.py
-├── additional/
+├── tests/
+├── logs/
+├── data/
+│   ├── meta/
+│   ├── MPDT/
+│   └── ud/
 └── MPDT.md
 ```
 
@@ -65,10 +73,13 @@ Arguments:
 
 ## Development Status
 
-Currently, the conversion of POS tags and morphological features is implemented.
-Dependency relation conversion: Base implemented, needs corrections and further work
+The first version of the converter is complete. Further improvements and additional features may be added in future releases.
+
+## License
+
+Code in this repository is released under the MIT License (see [LICENSE](LICENSE)).
 
 ## References
 
 - [Universal Dependencies](https://universaldependencies.org/)
-- Middle Polish Dependency Treebank
+- [Middle Polish Dependency Treebank](https://korba.edu.pl/treebank)
