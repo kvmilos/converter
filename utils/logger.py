@@ -7,13 +7,22 @@ import logging
 import os
 import sys
 from datetime import datetime
+from types import FrameType
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    # utils.classes imports this module, so the token type can only be named
+    # here for the checker's benefit.
+    from utils.classes import Token
 
 
 class ModuleFormatter(logging.Formatter):
     """
     Custom formatter to include module name in log records.
     """
-    def format(self, record):
+
+    def format(self, record: logging.LogRecord) -> str:
+        """Formats a record with the package prefix stripped from its name."""
         record.name = record.name.removeprefix('ud_converter.')
         return super().format(record)
 
@@ -22,12 +31,15 @@ class LevelFilter(logging.Filter):
     """
     Allows only records whose levelno is between low and high, inclusive.
     """
-    def __init__(self, low, high=None):
+
+    def __init__(self, low: int, high: int | None = None) -> None:
+        """Admits one level, or a range of them when a second is given."""
         super().__init__()
         self.low = low
         self.high = high if high is not None else low
 
-    def filter(self, record):
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Answers whether the record's level falls in the admitted range."""
         return self.low <= record.levelno <= self.high
 
 
@@ -98,7 +110,7 @@ def calling_module() -> str:
         was not made by one of the passes
     :rtype: str
     """
-    frame = sys._getframe(2)
+    frame: FrameType | None = sys._getframe(2)
     while frame is not None:
         name = frame.f_globals.get('__name__', '')
         if name.startswith(LOGGED_PACKAGE):
@@ -111,21 +123,22 @@ class ChangeCollector:
     """
     Collects all change events for tokens during dependency conversion.
     """
-    events: list[tuple[int, str, str, str, str]] = []
+
+    events: list[tuple[str | None, str, str, str, str]] = []
     # How many warnings each pass has raised over the whole run. The per-sentence
     # events are cleared as each sentence is written out, so a count that is to
     # cover the run has to be kept separately.
     warnings: dict[str, int] = {}
 
     @classmethod
-    def clear(cls):
+    def clear(cls) -> None:
         """
         Clears the list of events.
         """
         cls.events = []
 
     @classmethod
-    def record(cls, sentence_id, token_id, message, module, level='DEBUG'):
+    def record(cls, sentence_id: str | None, token_id: str, message: str, module: str, level: str = 'DEBUG') -> None:
         """
         Records a change event for a token.
         :param module: dependency submodule name (e.g. 'edges.fixed') or 'conversion'
@@ -137,7 +150,7 @@ class ChangeCollector:
             cls.warnings[module] = cls.warnings.get(module, 0) + 1
 
     @classmethod
-    def get_events(cls):
+    def get_events(cls) -> list[tuple[str | None, str, str, str, str]]:
         """
         Returns the list of recorded events as tuples (sentence_id, token_id, module, level, message).
         """
@@ -159,26 +172,30 @@ class ChangeCollector:
                                             key=lambda kv: (-kv[1], kv[0]))]
 
 
-class LoggingDict(dict):
+class LoggingDict(dict[str, Any]):
     """
     A dict subclass that logs every set operation as a change event.
     """
-    def __init__(self, token, *args, **kwargs):
+
+    def __init__(self, token: 'Token', *args: Any, **kwargs: Any) -> None:
+        """Remembers the token whose changes are to be reported."""
         super().__init__(*args, **kwargs)
         self.token = token
 
-    def __setitem__(self, key, value):
+    def __setitem__(self, key: str, value: Any) -> None:
+        """Sets one field and reports the change, naming the pass that made it."""
         old = self.get(key)
         super().__setitem__(key, value)
         if self.token.id != '0' and old != value:
             # Only record after token has been placed in a sentence
-            if not hasattr(self.token, 'sentence') or self.token.sentence is None:
+            if getattr(self.token, 'sentence', None) is None:
                 return
             sid = self.token.sentence.id
             tid = self.token.id
             msg = f"{key} changed from {old} to {value} for '{self.token.form}'" if old not in [None, '', '_'] else f"{key} set to {value} for '{self.token.form}'"
             ChangeCollector.record(sid, tid, msg, module=calling_module(), level='DEBUG')
 
-    def update(self, *args, **kwargs):
+    def update(self, *args: Any, **kwargs: Any) -> None:
+        """Sets several fields at once, reporting each of them."""
         for k, v in dict(*args, **kwargs).items():
             self[k] = v

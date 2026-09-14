@@ -687,7 +687,7 @@ def pronouns_disambiguation(s: Sentence) -> None:
     """
     for t in s.tokens:
         if 'PronType' in t.ufeats and t.ufeats['PronType'] == 'Int,Rel':
-            visited: set = set()
+            visited: set[str] = set()
             pronoun_type = look_for_clause_type(t, visited)
             if pronoun_type == 'Rel':
                 t.ufeats['PronType'] = 'Rel'
@@ -703,7 +703,7 @@ def pronouns_disambiguation(s: Sentence) -> None:
             # is known.
 
 
-def look_for_clause_type(t: Token | None, visited: set) -> str:
+def look_for_clause_type(t: Token | None, visited: set[str]) -> str:
     """
     Determines the clause type for a pronoun based on its syntactic context.
 

@@ -5,9 +5,10 @@ This module provides functions for reading CoNLL files and writing
 CONLL-U files in the Universal Dependencies format, as well as
 loading metadata from JSON files.
 """
-import logging
 import json
+import logging
 import unicodedata
+
 from utils.classes import Sentence, Token
 
 logger = logging.getLogger('ud_converter.io')
@@ -61,7 +62,7 @@ def read_conll(filepath: str, meta: dict[str, dict[str, str]] | None = None) -> 
     return sentences
 
 
-def write_ud_conll(sentences: list[Sentence], outfile_path: str, meta: dict[str, dict[str, str]] | None = None, form='ud') -> None:
+def write_ud_conll(sentences: list[Sentence], outfile_path: str, meta: dict[str, dict[str, str]] | None = None, form: str = 'ud') -> None:
     """
     Writes the converted sentences in UD CONLL-U format.
 
@@ -85,7 +86,7 @@ def write_ud_conll(sentences: list[Sentence], outfile_path: str, meta: dict[str,
             out.write("\n\n")
 
 
-def load_meta(meta_path: str):
+def load_meta(meta_path: str) -> dict[str, dict[str, str]]:
     """
     Loads metadata from a JSON file.
 

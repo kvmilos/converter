@@ -5,11 +5,14 @@ This module defines the core data structures for representing sentences and toke
 in the converter, with support for both the original MPDT properties and the
 converted Universal Dependencies properties.
 """
-import re
-from collections import defaultdict
 import logging
+import re
 import unicodedata
-from utils.constants import feats_dict, MULTIWORD_EXPRESSIONS as MWE, POS_ALIASES
+from collections import defaultdict
+from typing import TextIO
+
+from utils.constants import MULTIWORD_EXPRESSIONS as MWE
+from utils.constants import POS_ALIASES, feats_dict
 from utils.logger import LoggingDict
 
 _logger = logging.getLogger('ud_converter.classes')
@@ -75,8 +78,8 @@ class Sentence:
 
         :param List[Token] tokens: List of Token objects that make up the sentence
         """
-        self.tokens: list['Token'] = tokens
-        self.dict_by_id: dict[str, 'Token'] = {token.id: token for token in tokens}
+        self.tokens: list[Token] = tokens
+        self.dict_by_id: dict[str, Token] = {token.id: token for token in tokens}
         self.metadata: dict[str, str] = defaultdict(str)
         self.id: str | None = None
 
@@ -131,7 +134,7 @@ class Sentence:
         self.metadata.update(value)
         self.id = self.metadata['sent_id']
 
-    def write_meta(self, out) -> None:
+    def write_meta(self, out: TextIO) -> None:
         """
         Writes the metadata of the sentence to the given output stream.
 
@@ -144,7 +147,7 @@ class Sentence:
         for key, value in self.meta.items():
             out.write(f"# {unicodedata.normalize('NFC', key)} = {unicodedata.normalize('NFC', value)}\n")
 
-    def to_string(self, form='mpdt') -> str:
+    def to_string(self, form: str = 'mpdt') -> str:
         """
         Returns a string representation of the sentence.
 
@@ -186,9 +189,9 @@ class Sentence:
         if not root:
             return list(self.tokens)
 
-        result: list['Token'] = []
+        result: list[Token] = []
 
-        def dfs(token_id: str):
+        def dfs(token_id: str) -> None:
             # first recurse into all children
             for child_id in children_map.get(token_id, []):
                 dfs(child_id)
@@ -214,7 +217,7 @@ class Token:
         :param str line: Line from the input file representing the token
         :param Sentence sentence: The sentence to which the token belongs
         """
-        self.sentence: 'Sentence'
+        self.sentence: Sentence
         if sentence is not None:
             self.sentence = sentence
         self.data = LoggingDict(self)
@@ -518,7 +521,7 @@ class Token:
         """Sets the udep_label of the token."""
         self.data['udep_label'] = value
 
-    def to_string(self, form='mpdt') -> str:
+    def to_string(self, form: str = 'mpdt') -> str:
         """
         Returns the Token as a line in CoNLL format or in UD CONLL-U format.
         Columns: ID, FORM, LEMMA, (U)POS, XPOS, FEATS, HEAD, DEPREL, DEPS, MISC.
