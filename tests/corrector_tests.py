@@ -72,3 +72,59 @@ def test_feats_pos_combination(lines: list[str]) -> None:
                 allowed = feats_of_pos.get(pos, [])
                 assert mapped in allowed, f"Feature {feat} (mapped as {mapped}) is not allowed for POS {pos}."
     print("test_feats_pos_combination passed")
+
+
+def test_line_correction_rules() -> None:
+    """
+    Validates individual correction rules applied by correct_conll_line_fields.
+
+    Tests all defensive rules, including those that do not fire in the current
+    corpora (feats-colon-to-pipe and maniem1-typo), to ensure they remain functional.
+    """
+    from corrector import correct_conll_line_fields
+
+    # Rule: feats-colon-to-pipe (defensive rule)
+    line = "1\tsłowo\tsłowo\tsubst\tsubst:sg:nom:n\tsg:nom:n\t0\troot\t_\t_"
+    corrected = correct_conll_line_fields(line)
+    assert corrected.split('\t')[5] == "sg|nom|n", f"Expected pipe in FEATS: {corrected}"
+
+    # Rule: maniem1-typo (defensive rule)
+    line = "1\tpan\tpan\tsubst\tsubst:sg:nom:manim1\tsg|nom|maniem1\t0\troot\t_\t_"
+    corrected = correct_conll_line_fields(line)
+    assert corrected.split('\t')[5] == "sg|nom|manim1", f"Expected manim1: {corrected}"
+
+    # Rule: zneut-typo
+    line = "1\tgo\ton\tppron3\tppron3:sg:acc:m:ter:zneut:npraep\tsg|acc|m|ter|zneut|npraep\t0\troot\t_\t_"
+    corrected = correct_conll_line_fields(line)
+    assert "zneut" not in corrected and "neut" in corrected.split('\t')[4], f"Expected neut: {corrected}"
+
+    # Rule: n2-withdrawn
+    line = "1\tvotum\tvotum\tsubst\tsubst:sg:nom:n2\tsg|nom|n2\t0\troot\t_\t_"
+    corrected = correct_conll_line_fields(line)
+    assert corrected.split('\t')[4] == "subst:sg:nom:n" and corrected.split('\t')[5] == "sg|nom|n"
+
+    # Rule: gender-m-vs-feats-n
+    line = "1\tzwyczajne\tzwyczajny\tadj\tadj:pl:nom:m:pos\tpl|nom|n|pos\t0\troot\t_\t_"
+    corrected = correct_conll_line_fields(line)
+    assert corrected.split('\t')[4] == "adj:pl:nom:n:pos"
+
+    # Rule: pos-trim
+    line = "1\tzniszczonych\tzniszczyć\tppas:pl:gen:f\tppas:pl:gen:f:perf:aff:pos\tpl|gen|f|perf|aff|pos\t0\troot\t_\t_"
+    corrected = correct_conll_line_fields(line)
+    assert corrected.split('\t')[3] == "ppas"
+
+    # Rule: aglt-lemma
+    line = "1\tś\tś\taglt\taglt:sg:sec:imperf:nwok\tsg|sec|imperf|nwok\t0\troot\t_\t_"
+    corrected = correct_conll_line_fields(line)
+    assert corrected.split('\t')[2] == "być"
+
+    # Rule: tag-feats-resync
+    line = "1\tkoniu\tkoń\tsubst\tsubst\tsg|loc|m\t0\troot\t_\t_"
+    corrected = correct_conll_line_fields(line)
+    assert corrected.split('\t')[4] == "subst:sg:loc:m"
+
+    print("test_line_correction_rules passed")
+
+
+if __name__ == '__main__':
+    test_line_correction_rules()
