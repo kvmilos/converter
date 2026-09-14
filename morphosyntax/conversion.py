@@ -7,14 +7,50 @@ Each POS category has its own specific conversion function imported from the
 pos_categories subpackage.
 """
 import logging
-from utils.classes import Token
-from morphosyntax.pos_categories.noun import subst
+
 from morphosyntax.pos_categories.adjective import adj, adja, adjb
 from morphosyntax.pos_categories.adverb import adv
-from morphosyntax.pos_categories.numeral import numeral, adjnum, advnum
-from morphosyntax.pos_categories.pronoun import ppron12, ppron3, siebie
-from morphosyntax.pos_categories.verb import fin, bedzie, praet, impt, imps, inf, ger, pcon, pant, pact, pactb, ppas, ppasb, ppraet, fut, plusq, aglt, winien, pred
-from morphosyntax.pos_categories.other import brev, frag, interj, part, prep, conj, comp, interp, xxx, dig, romandig, ign, sym, incert
+from morphosyntax.pos_categories.noun import subst
+from morphosyntax.pos_categories.numeral import adjnum, advnum, numeral
+from morphosyntax.pos_categories.other import (
+    brev,
+    comp,
+    conj,
+    dig,
+    frag,
+    ign,
+    incert,
+    interj,
+    interp,
+    part,
+    prep,
+    romandig,
+    sym,
+    xxx,
+)
+from morphosyntax.pos_categories.pronoun import ppron3, ppron12, siebie
+from morphosyntax.pos_categories.verb import (
+    aglt,
+    bedzie,
+    fin,
+    fut,
+    ger,
+    imps,
+    impt,
+    inf,
+    pact,
+    pactb,
+    pant,
+    pcon,
+    plusq,
+    ppas,
+    ppasb,
+    ppraet,
+    praet,
+    pred,
+    winien,
+)
+from utils.classes import Token
 
 MODULE_PREFIX = f"ud_converter.{__name__}"
 

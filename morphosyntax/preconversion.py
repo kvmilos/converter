@@ -5,10 +5,11 @@ This module handles pre-conversion rules that are based on the lemma rather than
 the part of speech. It includes special handling for certain conjunctions, adpositions,
 numbers, and capitalized words.
 """
-import re
 import logging
-from utils.classes import Token
+import re
+
 from morphosyntax.conversion import pos_specific_upos
+from utils.classes import Token
 
 re_roman = re.compile(r'^M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$')
 re_arabic = re.compile(r'^\d+([\.,]\d+)*$')
@@ -74,7 +75,7 @@ def number(t: Token, roman: bool = False) -> None:
             t.upos = 'NUM'
             t.ufeats = {'NumType': 'Card'}
         elif t.pos in ['dig', 'romandig', 'xxx']:
-            t.upos = 'X'
+            t.upos = 'NUM' if t.pos != 'xxx' else 'X'
         else:
             logger.warning('S%-5s T%-5s- Unrecognised part of speech %s of the numeral %s in %s', t.sentence.id, t.id, t.pos, t.lemma, t.sentence.text if t.sentence else 'unknown')
 

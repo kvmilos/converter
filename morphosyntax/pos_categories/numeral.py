@@ -1,11 +1,11 @@
 """
 Module for numerals POS-specific conversion.
 """
-from utils.classes import Token
-from utils.constants import FEATS_UPDATE as FU
 from morphosyntax.helpers import update_gender_number as gn
 from morphosyntax.pos_categories.adjective import adj
 from morphosyntax.pos_categories.adverb import adv
+from utils.classes import Token
+from utils.constants import FEATS_UPDATE as FU
 
 
 def numeral(t: Token) -> None:

@@ -13,6 +13,7 @@ and other.
 """
 from utils.classes import Token
 from utils.constants import FEATS_UPDATE as FU
+from utils.constants import IMPERATIVE_PARTICLES
 
 
 def conj(t: Token) -> None:
@@ -38,7 +39,7 @@ def part(t: Token) -> None:
             t.ufeats = {'PronType': 'Prs', 'Reflex': 'Yes'}
         elif t.lemma == 'by':
             t.upos = 'AUX'
-        elif t.lemma in ['niech', 'niechaj', 'niechże', 'niechby']:
+        elif t.lemma in IMPERATIVE_PARTICLES:
             t.upos = 'AUX'
         elif t.lemma == 'nie':
             t.upos = 'PART'
@@ -71,8 +72,137 @@ def prep(t: Token) -> None:
             t.ufeats = {'Variant': 'Short'}
 
 
+# Abbreviations attested in Middle Polish that the inherited NKJP lists in
+# `brev` below do not cover. Each value is the UPOS the EXPANSION would take,
+# which is the convention UD_Polish-PDB applies to all 2170 of its abbreviations.
+# Without this table 253 of the 475 `brev` tokens fell through to ADV.
+MIDDLE_POLISH_ABBREVIATIONS: dict[str, str] = {
+    # Speaker labels in dialogues, institutions and geometric points.
+    'Ak': 'PROPN',
+    'Bohater': 'PROPN',
+    'Jonatas': 'PROPN',
+    'OB': 'PROPN',
+    'Panna': 'PROPN',
+    'Wielki_Książę_Litewski': 'PROPN',
+    'Wielkie_Księstwo_Litewskie': 'PROPN',
+    'n': 'PROPN',
+    'rada_najwyższa_narodowa': 'PROPN',
+    'societas_jesu': 'PROPN',
+    # Courtesy titles, offices, units of measure and currency.
+    'Wielmożna_Jej_Mość': 'NOUN',
+    'beczka': 'NOUN',
+    'czytelnik': 'NOUN',
+    'figura': 'NOUN',
+    'floren': 'NOUN',
+    'ichmość': 'NOUN',
+    'jaśnie_pan': 'NOUN',
+    'jaśnie_pani': 'NOUN',
+    'jego_królewska_mość': 'NOUN',
+    'jegomość': 'NOUN',
+    'jegomość_ksiądz': 'NOUN',
+    'jegomość_pan': 'NOUN',
+    'jejmość': 'NOUN',
+    'jejmość_pani': 'NOUN',
+    'korzec': 'NOUN',
+    'król': 'NOUN',
+    'król_jego_mość': 'NOUN',
+    'król_jegomość': 'NOUN',
+    'książe': 'NOUN',
+    'logarytm': 'NOUN',
+    'margrabina': 'NOUN',
+    'moneta': 'NOUN',
+    'mość': 'NOUN',
+    'obywatel': 'NOUN',
+    'odpowiedź': 'NOUN',
+    'pamięć': 'NOUN',
+    'prawosławny': 'NOUN',
+    'prezydent': 'NOUN',
+    'pytanie': 'NOUN',
+    'rezolucja': 'NOUN',
+    'rok_pański': 'NOUN',
+    'sekretarz': 'NOUN',
+    'sufragan': 'NOUN',
+    'waszmościowie': 'NOUN',
+    'waszmość': 'NOUN',
+    'waszmość_miłościwa': 'NOUN',
+    'waszmość_miłościwy': 'NOUN',
+    'waszmość_pan': 'NOUN',
+    'werset': 'NOUN',
+    'włóka': 'NOUN',
+    'znaczek': 'NOUN',
+    'łokieć': 'NOUN',
+    # Honorific and relational adjectives.
+    'asesorski': 'ADJ',
+    'czerwony': 'ADJ',
+    'główny': 'ADJ',
+    'ich_jaśnie_miłościwi': 'ADJ',
+    'jaśnie_miłościwy': 'ADJ',
+    'jaśnie_wielmożni': 'ADJ',
+    'jaśnie_wielmożny': 'ADJ',
+    'koronny': 'ADJ',
+    'krakowski': 'ADJ',
+    'królewski': 'ADJ',
+    'książęcy': 'ADJ',
+    'litewski': 'ADJ',
+    'miłościwy': 'ADJ',
+    'najaśniejszy': 'ADJ',
+    'najświętsza': 'ADJ',
+    'oświecony': 'ADJ',
+    'pański': 'ADJ',
+    'przenajświętsza': 'ADJ',
+    'przewielebny': 'ADJ',
+    'ryński': 'ADJ',
+    's': 'ADJ',
+    'wielebny': 'ADJ',
+    'wielmożni': 'ADJ',
+    'ziemski': 'ADJ',
+    'święci': 'ADJ',
+    # Adverbs and adverbial phrases.
+    'dalej': 'ADV',
+    'et_cetera': 'ADV',
+    'i_tak_dalej': 'ADV',
+    'jaśnie': 'ADV',
+    'na_przykład': 'ADV',
+    'nieco': 'ADV',
+    'tak': 'ADV',
+    'wielce': 'ADV',
+    # Third-person pronouns standing in for a possessor.
+    'jego': 'PRON',
+    'jej': 'PRON',
+    # Possessive determiners.
+    'mój': 'DET',
+    'wasz': 'DET',
+    # Latin formulae with no Polish analysis.
+    'mpr': 'X',
+}
+
+# `Abbr=Yes` is permitted for Polish only on these tags
+# (features.pl.Abbr.byupos in the validator data). An abbreviated pronoun or
+# determiner keeps its correct UPOS and simply goes without the feature.
+ABBR_BEARING_UPOS = frozenset({'ADJ', 'ADP', 'ADV', 'NOUN', 'PART', 'PROPN', 'X'})
+
+# Abbreviated pronouns and determiners must still carry PronType, which the
+# validator requires of every PRON and DET. Only the features the abbreviation
+# itself determines are given; case and gender are not recoverable from 'J.'
+# alone, and inventing them would be worse than leaving them out.
+MIDDLE_POLISH_ABBREVIATION_FEATS: dict[str, dict[str, str]] = {
+    'jego': {'Person': '3', 'PronType': 'Prs'},
+    'jej': {'Person': '3', 'PronType': 'Prs'},
+    'mój': {'Person': '1', 'Poss': 'Yes', 'PronType': 'Prs'},
+    'wasz': {'Person': '2', 'Poss': 'Yes', 'PronType': 'Prs'},
+}
+
+
 def brev(t: Token) -> None:
     """Converts a brev."""
+    upos = MIDDLE_POLISH_ABBREVIATIONS.get(t.lemma)
+    if upos is not None:
+        t.upos = upos
+        if upos in ABBR_BEARING_UPOS:
+            t.ufeats = {'Abbr': 'Yes'}
+        if t.lemma in MIDDLE_POLISH_ABBREVIATION_FEATS:
+            t.ufeats = MIDDLE_POLISH_ABBREVIATION_FEATS[t.lemma]
+        return
     t.ufeats = {'Abbr': 'Yes'}
     if t.lemma in ['rok', 'stopień_Celsjusza', 'stopień_Fahrenheita', 'milimetr', 'milimetr_kwadratowy',
                    'milimetr_sześcienny', 'centymetr', 'centymetr_kwadratowy', 'centymetr_sześcienny',
@@ -162,12 +292,17 @@ def brev(t: Token) -> None:
         t.upos = 'ADV'
 
 
+# The `frag` flexeme marks a word that survives only inside a fixed expression
+# ("na oscie\u017c", "po trochu"). Those are native Polish, so only the handful that
+# really are foreign may take Foreign=Yes; the previous rule had it the other way
+# round and marked Polish words foreign whenever they were missing from a list.
+FOREIGN_FRAGMENTS = frozenset({'de'})
+
+
 def frag(t: Token) -> None:
     """Converts a frag."""
     t.upos = 'X'
-    if t.lemma not in ['dala', 'niemiara', 'naprzeciwka', 'ciemku', 'mimo', 'oścież', 'dwójnasób', 'wespół',
-                       'oślep', 'trochu', 'młodu', 'cna', 'bezcen', 'dzieju', 'łupnia', 'mać', 'schwał',
-                       'wskroś', 'wznak', 'zacz', 'przemian', 'zamian', '1a.']:
+    if t.lemma in FOREIGN_FRAGMENTS:
         t.ufeats = {'Foreign': 'Yes'}
 
 
@@ -209,27 +344,34 @@ def interp(t: Token) -> None:
 
 
 def xxx(t: Token) -> None:
-    """Converts a xxx."""
+    """Converts an xxx."""
+    # Unanalysable is not the same as foreign: these are mostly Polish words the
+    # tagger could not place, including halves of words split across a line
+    # break. Foreign=Yes would assert something about them that is not true.
     t.upos = 'X'
-    t.ufeats = {'Foreign': 'Yes'}
 
 
 def dig(t: Token) -> None:
     """Converts a dig."""
-    t.upos = 'X'
+    # UD_Polish-PDB tags numerals written in digits NUM with NumForm=Digit. The
+    # UPOS has to be settled here rather than in postconversion, because the
+    # dependency passes -- numeral inversion above all -- branch on it.
+    t.upos = 'NUM'
     t.ufeats = {'NumForm': 'Digit'}
 
 
 def romandig(t: Token) -> None:
     """Converts a romandig."""
-    t.upos = 'X'
+    t.upos = 'NUM'
     t.ufeats = {'NumForm': 'Roman'}
 
 
 def ign(t: Token) -> None:
     """Converts an ign."""
+    # Unanalysable is not the same as foreign: these are mostly Polish words the
+    # tagger could not place, including halves of words split across a line
+    # break. Foreign=Yes would assert something about them that is not true.
     t.upos = 'X'
-    t.ufeats = {'Foreign': 'Yes'}
 
 
 def sym(t: Token) -> None:

@@ -4,8 +4,28 @@ Module for post-processing after the main tag conversion.
 This module handles tasks that need to be performed after the main POS and feature
 conversion, such as handling multiword expressions and space-after annotations.
 """
+import logging
+from collections.abc import Callable
+
 from utils.classes import Sentence, Token
 from utils.logger import ChangeCollector
+
+logger = logging.getLogger('ud_converter.morphosyntax.postconversion')
+
+
+# Editorial sic markers, folio marks, or manuscript spelling variations that
+# occur in the recorded text metadata but were never tokenised in the FORM
+# column. Normalising these strings aligns token forms with the text, ensuring
+# accurate SpaceAfter detection and preventing corrupted surface text reconstruction.
+METADATA_TEXT_FIXES: dict[str, str] = {
+    'Hrabia de Combden': 'Hrabi de Combden',
+    'tatarskich s,': 'tatarskich,',
+    'zniszczenim (s).': 'zniszczenim.',
+    'wielo kosztownych statuy.': 'wielo kosztownych statuj.',
+    'promieniami otoczone,': 'promieniami otoczona,',
+    'onę piękrzycie/': 'onę piększycie/',
+    'dla wojska wiozę Owi się modlą narzekają.': 'dla wojska wiozę.',
+}
 
 
 def post_conversion(s: Sentence, meta: dict[str, str]) -> None:
@@ -18,10 +38,15 @@ def post_conversion(s: Sentence, meta: dict[str, str]) -> None:
     :param Sentence s: The sentence to process
     :param meta: Metadata dictionary with additional information for the conversion
     """
+    if 'text' in meta:
+        for k, v in METADATA_TEXT_FIXES.items():
+            if k in meta['text']:
+                meta['text'] = meta['text'].replace(k, v)
     text = meta.get("text")
     correction(s)
     add_mwe(s, text)
     add_no_space_misc(s, text)
+    sync_meta_text(s, meta)
 
 
 def correction(s: Sentence) -> None:
@@ -111,19 +136,7 @@ def add_no_space_misc(s: Sentence, text: str | None) -> None:
     if not text:
         return
 
-    excluded_ids = set()
-    for token in s.tokens:
-        if '-' in token.id:
-            try:
-                start_str, end_str = token.id.split('-')
-                start = int(start_str)
-                end = int(end_str)
-                for num in range(start, end + 1):
-                    excluded_ids.add(str(num))
-            except Exception:
-                pass
-
-    new_tokens = [token for token in s.tokens if token.id not in excluded_ids]
+    new_tokens = surface_tokens(s)
 
     pointer = 0
     for i, token in enumerate(new_tokens):
@@ -133,6 +146,12 @@ def add_no_space_misc(s: Sentence, text: str | None) -> None:
         token_form = token.form
         pos = text.find(token_form, pointer)
         if pos == -1:
+            # The recorded text and the tokens disagree. It happens: some
+            # sentences carry editorial marks or a manuscript spelling in the
+            # text that were never tokenised. Spacing cannot be read off a
+            # text we cannot align, so say so and leave this token alone.
+            logger.warning("S%-5s T%-5s- Token '%s' does not occur in the recorded text; "
+                           "SpaceAfter cannot be determined", s.id, token.id, token_form)
             continue
         pointer = pos + len(token_form)
         if i == len(new_tokens) - 1:
@@ -143,3 +162,69 @@ def add_no_space_misc(s: Sentence, text: str | None) -> None:
         else:
             token.umisc.pop('SpaceAfter', None)
             pointer += 1
+
+def surface_tokens(s: Sentence) -> list[Token]:
+    """
+    Returns the tokens that make up the surface string of a sentence.
+
+    That is the multiword token itself where there is one, and the ordinary
+    token everywhere else -- never both.
+
+    :param Sentence s: The sentence to process
+    :return: The surface tokens, in order
+    :rtype: List[Token]
+    """
+    covered: set[str] = set()
+    for t in s.tokens:
+        if '-' in t.id:
+            try:
+                start, end = (int(part) for part in t.id.split('-'))
+            except ValueError:
+                continue
+            covered.update(str(n) for n in range(start, end + 1))
+    return [t for t in s.tokens if t.id not in covered]
+
+
+def sync_meta_text(s: Sentence, meta: dict[str, str]) -> None:
+    """
+    Rebuilds the sentence-level text metadata from the tokens.
+
+    UD requires '# text' to be exactly the FORM column concatenated according
+    to SpaceAfter, and the validator rejects the file otherwise. The text that
+    ships with MPDT does not always satisfy that: fifteen MPDT_2000 sentences
+    carry a folio marker that was never tokenised ('Miedzy któremi 88v łóżek
+    ...'), trailing material that was left out of the annotation, or a form
+    spelled the way the manuscript has it rather than the way the FORM column
+    does. Those are defects in the source metadata, and the published UD
+    release silently repaired them by hand.
+
+    Deriving the text from the tokens repairs them by construction. For a
+    sentence whose metadata is already consistent this reproduces the original
+    string exactly, so it is a no-op for all but the broken ones.
+
+    :param Sentence s: The sentence to process
+    :param meta: Metadata dictionary, updated in place
+    """
+    if not meta:
+        return
+
+    tokens = surface_tokens(s)
+    if not tokens:
+        return
+
+    def rebuild(surface_of: Callable[[Token], str]) -> str:
+        out: list[str] = []
+        for i, t in enumerate(tokens):
+            out.append(surface_of(t))
+            if i < len(tokens) - 1 and t.umisc.get('SpaceAfter') != 'No':
+                out.append(' ')
+        return ''.join(out)
+
+    text = rebuild(lambda t: t.form)
+    if 'text' in meta and meta['text'] != text:
+        ChangeCollector.record(s.id, '0', f"text metadata rebuilt from the tokens: {meta['text']!r} -> {text!r}",
+                               module="postconversion.meta", level='WARNING')
+    if 'text' in meta:
+        meta['text'] = text
+    if 'text_translit' in meta:
+        meta['text_translit'] = rebuild(lambda t: t.umisc.get('Translit') or t.form)
