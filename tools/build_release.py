@@ -297,11 +297,13 @@ The conversion to the UD format was developed by Kamil Tomaszek as part of his M
 
 # Changelog
 
-* 2026-05-15 v2.18
+* 2026-11-15 v2.19
   * Added 497 sentences (12,027 words) from MPDT_3, bringing the treebank to 2,515 sentences (59,300 words).
   * Re-analyzed numeral expressions to align with UD Polish standards (`nummod:gov`, `det:numgov`, `det:nummod`, identifying numbers to `nmod`).
   * Standardized comparative relation subtypes (`obl:cmp`, `advcl:cmp`, `acl:cmp`, `nmod:cmp`).
   * Fixed whitespace and metadata text alignment across published sentences.
+* 2026-05-15 v2.18
+  * The :cmpr deprel subtype was renamed to :cmp.
 * 2025-11-15 v2.17
   * Initial release in Universal Dependencies.
 
