@@ -40,6 +40,9 @@ feats_dict = {
     'm': 'gender',
     'manim1': 'gender',
     'manim2': 'gender',
+    'mnanim': 'gender',
+    'p1': 'gender',
+    'p2': 'gender',
     'pri': 'person',
     'sec': 'person',
     'ter': 'person',
@@ -70,11 +73,17 @@ FEATS_UPDATE = {
     'nom': 'Nom', 'gen': 'Gen', 'dat': 'Dat', 'acc': 'Acc', 'loc': 'Loc', 'inst': 'Ins', 'voc': 'Voc',
     'sg': 'Sing', 'pl': 'Plur', 'du': 'Dual',
     'pos': 'Pos', 'com': 'Cmp', 'sup': 'Sup',
-    'perf': 'Perf', 'imperf': 'Imp', 'biasp': 'XXX',
+    # A biaspectual verb is both perfective and imperfective; UD spells that as
+    # a multi-value, which the validator accepts for Polish.
+    'perf': 'Perf', 'imperf': 'Imp', 'biasp': 'Imp,Perf',
     'pri': '1', 'sec': '2', 'ter': '3',
     'aff': 'Pos', 'neg': 'Neg',
     'praep': 'Pre', 'npraep': 'Npr',
-    'akc': 'Long', 'nakc': 'Short'
+    'akc': 'Long', 'nakc': 'Short',
+    # Whether an l-participle keeps the stem that carries the agglutinative
+    # clitic ('mógł' beside 'móg'). UD_Polish-LFG records the same distinction
+    # on 163 verbs.
+    'agl': 'Agl', 'nagl': 'Nagl'
 }
 
 # Dictionary for possible features based on POS.
@@ -127,6 +136,20 @@ feats_of_pos = {
     'sym': [],
     'incert': []
 }
+
+# Tagset aliases: MPDT_3 and later were annotated against the Korba 2.0 tagset,
+# which renames some flexeme classes. Source tags are normalised to the names the
+# conversion rules are written against, so that a single rule base covers every
+# release of the treebank.
+#
+# 'qub' (kublik / particle) is the standard NKJP name for what earlier MPDT
+# releases tag 'part'. The two are the same category: in MPDT_3 both tags occur
+# in the same file with indistinguishable lemma profiles (się, nie, by, i, też,
+# ...), and 29 lemmas appear under both.
+POS_ALIASES = {
+    'qub': 'part',
+}
+
 
 # Dictionary for normalizing multiword expressions.
 MULTIWORD_EXPRESSIONS = {
@@ -221,3 +244,8 @@ PARTICLES = ['a', 'aby', 'akurat', 'ale', 'ani', 'azaliż', 'aż', 'ba', 'blisko
              'więc', 'właśnie', 'wprawdzie', 'wprost', 'wręcz', 'wreszcie', 'wszak', 'wszakże', 'wszelako', 'z', 'za', 'zaledwie',
              'zapewne', 'zaraz', 'zarazem', 'zaś', 'zbyt', 'zgoła', 'znacznie', 'znowu', 'znowuż', 'znów', 'zresztą', 'zwłaszcza',
              'że', 'szczególnie', 'istotnie', 'praktycznie']
+
+# Particles that introduce a third-person imperative ("niech powie" = "let him
+# say"). UD analyses them as an auxiliary of the verb they precede, so they must
+# be recognised consistently wherever the auxiliary status is decided.
+IMPERATIVE_PARTICLES = ['niech', 'niechaj', 'niechże', 'niechby']

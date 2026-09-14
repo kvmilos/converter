@@ -7,9 +7,57 @@ converted Universal Dependencies properties.
 """
 import re
 from collections import defaultdict
+import logging
 import unicodedata
-from utils.constants import feats_dict, MULTIWORD_EXPRESSIONS as MWE
+from utils.constants import feats_dict, MULTIWORD_EXPRESSIONS as MWE, POS_ALIASES
 from utils.logger import LoggingDict
+
+_logger = logging.getLogger('ud_converter.classes')
+
+
+# A MISC attribute name, as UD spells them: a letter followed by letters and
+# digits. Anything else in front of an equals sign is part of a transliteration.
+MISC_KEY = re.compile(r'^[A-Za-z][A-Za-z0-9]*$')
+
+
+def parse_misc(raw: str) -> dict[str, str]:
+    """
+    Parses the MISC column of a CoNLL line into a dictionary.
+
+    Two input conventions occur in the MPDT sources and both are supported:
+
+    - ``key=value|key=value`` (MPDT_2000, MPDT_3), e.g.
+      ``SentId=korba1_manual#SzybAtlas_s#segm_4.265-s|Translit=Herb``
+    - a bare transliteration with no key (MPDT_1, MPDT_2), e.g. ``Herb``
+
+    Previously the whole column was stored verbatim as the ``Translit`` value,
+    which produced ``Translit=SentId=...|Translit=...`` in the output for every
+    token of any file using the first convention.
+
+    :param str raw: The raw MISC column value
+    :return: Mapping of MISC keys to values; empty if the column is absent
+    :rtype: dict[str, str]
+    """
+    misc: dict[str, str] = {}
+    raw = raw.strip()
+    if not raw or raw == '_':
+        return misc
+
+    for item in raw.split('|'):
+        item = item.strip()
+        if not item:
+            continue
+        key, sep, value = item.partition('=')
+        if sep and MISC_KEY.match(key.strip()):
+            misc[key.strip()] = value.strip()
+        else:
+            # Legacy form: the column holds only the transliteration. The name
+            # test is what keeps a transliteration that happens to contain an
+            # equals sign -- the token '=' is one -- from being read as a pair
+            # with no attribute name.
+            misc['Translit'] = item
+
+    return misc
 
 
 class Sentence:
@@ -200,13 +248,34 @@ class Token:
             self.data['id'] = columns[0]
             self.data['form'] = columns[1]
             self.data['lemma'] = MWE.get(columns[2], columns[2])
-            self.data['pos'] = columns[3]
+            # Normalise Korba 2.0 tagset spellings onto the names the conversion
+            # rules use, in both the bare POS and the full positional tag.
+            pos = POS_ALIASES.get(columns[3], columns[3])
+            pos_feats = columns[4]
+            if pos != columns[3]:
+                head, sep, rest = pos_feats.partition(':')
+                if head == columns[3]:
+                    pos_feats = pos + sep + rest
+            self.data['pos'] = pos
             self.data['upos'] = ''
-            self.data['pos_feats'] = columns[4]
+            self.data['pos_feats'] = pos_feats
+
             self.data['feats_raw'] = columns[5] if columns[5] != '' else '_'
             self.data['feats'] = defaultdict(str)
             if self.data['feats_raw'] != "_":
-                self.data['feats'] = {feats_dict[feat]: feat for feat in self.data['feats_raw'].split("|")}
+                feats = {}
+                for feat in self.data['feats_raw'].split("|"):
+                    category = feats_dict.get(feat)
+                    if category is None:
+                        # An unrecognised value is a defect in the source
+                        # annotation (e.g. a '0' left in the gender slot).
+                        # Report it and carry on rather than losing the run.
+                        _logger.warning(
+                            "Unknown feature value %r in token %r with tag %r; ignored",
+                            feat, columns[1], pos_feats)
+                        continue
+                    feats[category] = feat
+                self.data['feats'] = feats
             self.data['ufeats'] = defaultdict(str)
             self.data['gov_id'] = columns[6]
             self.data['ugov_id'] = '_'
@@ -218,7 +287,14 @@ class Token:
             self.data['sent_id'] = columns[8]
             self.data['misc'] = columns[9]
             self.data['umisc'] = defaultdict(str)
-            self.data['umisc']['Translit'] = columns[9].lstrip()
+            parsed_misc = parse_misc(columns[9])
+            # SentId is sentence-level provenance, not a UD MISC attribute: keep it
+            # on the token but out of the MISC column that gets written back out.
+            sent_id = parsed_misc.pop('SentId', '')
+            if sent_id and self.data['sent_id'] in ('_', ''):
+                self.data['sent_id'] = sent_id
+            self.data['umisc'].update(parsed_misc)
+
         else:
             self.data = LoggingDict(self)
             self.data['id'] = '_'
@@ -570,12 +646,26 @@ class Token:
 
     @property
     def prev(self) -> 'Token | None':
-        """Returns the previous token in the sentence."""
+        """
+        Returns the previous token in the sentence.
+
+        A multiword-token range such as ``1-2`` has no position of its own, so it
+        has no neighbour either.
+        """
+        if not self.id.isdigit():
+            return None
         return self.sentence.dict_by_id.get(str(int(self.id) - 1), None)
 
     @property
     def next(self) -> 'Token | None':
-        """Returns the next token in the sentence."""
+        """
+        Returns the next token in the sentence.
+
+        A multiword-token range such as ``1-2`` has no position of its own, so it
+        has no neighbour either.
+        """
+        if not self.id.isdigit():
+            return None
         return self.sentence.dict_by_id.get(str(int(self.id) + 1), None)
 
     def children_with_label(self, label: str) -> list['Token']:

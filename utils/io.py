@@ -7,6 +7,7 @@ loading metadata from JSON files.
 """
 import logging
 import json
+import unicodedata
 from utils.classes import Sentence, Token
 
 logger = logging.getLogger('ud_converter.io')
@@ -30,7 +31,10 @@ def read_conll(filepath: str, meta: dict[str, dict[str, str]] | None = None) -> 
 
     with open(filepath, encoding='utf-8') as f:
         for line in f:
-            line = line.rstrip('\n')
+            # UD requires NFC throughout. Normalising here rather than on the
+            # way out covers every field at once, and keeps the text rebuilt
+            # from the FORM column consistent with the tokens.
+            line = unicodedata.normalize('NFC', line.rstrip('\n'))
             if line.startswith('#'):
                 continue
             if line.strip() == '':
@@ -70,9 +74,12 @@ def write_ud_conll(sentences: list[Sentence], outfile_path: str, meta: dict[str,
     """
     with open(outfile_path, 'w', encoding='utf-8', newline='\n') as out:
         for idx, sentence in enumerate(sentences, start=1):
-            # if exists, set metadata, if not None, set empty dict
-            sent_meta = meta[str(idx)] if meta else {}
-            sentence.meta = sent_meta
+            # The sentence already carries the metadata read_conll gave it, and
+            # the conversion may have corrected it since. Sentence.meta merges
+            # rather than aliases, so re-applying the original dict here would
+            # silently undo those corrections. Only fill in what is missing.
+            if meta and not sentence.meta:
+                sentence.meta = meta.get(str(idx), {})
             sentence.write_meta(out)
             out.write(sentence.to_string(form))
             out.write("\n\n")
@@ -87,7 +94,12 @@ def load_meta(meta_path: str):
     """
     try:
         with open(meta_path, encoding='utf-8') as f:
-            return json.load(f)
+            meta = json.load(f)
     except Exception as e:
         logger.warning('Could not load metadata from %s: %s', meta_path, e, exc_info=True)
         return {}
+    # The text is matched against the FORM column to work out SpaceAfter, so it
+    # has to be in the same normal form as the tokens.
+    return {sent_id: {k: unicodedata.normalize('NFC', v) if isinstance(v, str) else v
+                      for k, v in values.items()}
+            for sent_id, values in meta.items()}

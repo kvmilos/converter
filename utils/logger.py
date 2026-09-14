@@ -5,8 +5,8 @@ This module provides logging configuration for the entire project.
 """
 import logging
 import os
+import sys
 from datetime import datetime
-import inspect
 
 
 class ModuleFormatter(logging.Formatter):
@@ -79,11 +79,43 @@ def setup_logging() -> logging.Logger:
 logging.getLogger().propagate = False
 
 
+# The package whose passes are worth naming in the log. A change is made deep
+# inside a call chain, and what the reader wants to know is which pass made it.
+LOGGED_PACKAGE = 'dependency.'
+
+
+def calling_module() -> str:
+    """
+    Names the conversion pass that is currently running.
+
+    Walks out of the logging machinery until it reaches a frame belonging to the
+    dependency package and answers with that module's name, shortened. Reading
+    the frame's own globals costs nothing; building a traceback, which is what
+    this used to do, reads the source file of every frame from disk and was
+    being done once per feature assignment.
+
+    :return: The module name without its package, or 'conversion' if the change
+        was not made by one of the passes
+    :rtype: str
+    """
+    frame = sys._getframe(2)
+    while frame is not None:
+        name = frame.f_globals.get('__name__', '')
+        if name.startswith(LOGGED_PACKAGE):
+            return name[len(LOGGED_PACKAGE):]
+        frame = frame.f_back
+    return 'conversion'
+
+
 class ChangeCollector:
     """
     Collects all change events for tokens during dependency conversion.
     """
     events: list[tuple[int, str, str, str, str]] = []
+    # How many warnings each pass has raised over the whole run. The per-sentence
+    # events are cleared as each sentence is written out, so a count that is to
+    # cover the run has to be kept separately.
+    warnings: dict[str, int] = {}
 
     @classmethod
     def clear(cls):
@@ -101,6 +133,8 @@ class ChangeCollector:
         """
         # Simply record the event; module should be provided by the caller
         cls.events.append((sentence_id, token_id, module, level, message))
+        if level == 'WARNING':
+            cls.warnings[module] = cls.warnings.get(module, 0) + 1
 
     @classmethod
     def get_events(cls):
@@ -108,6 +142,21 @@ class ChangeCollector:
         Returns the list of recorded events as tuples (sentence_id, token_id, module, level, message).
         """
         return cls.events
+
+    @classmethod
+    def summary(cls) -> list[str]:
+        """
+        Reports how many warnings each pass raised, worst first.
+
+        A run produces tens of thousands of log lines, so the one thing worth
+        printing at the end is which passes could not do what they were asked.
+
+        :return: One line per pass, or an empty list if nothing warned
+        :rtype: list[str]
+        """
+        return [f'{count:6} {module}'
+                for module, count in sorted(cls.warnings.items(),
+                                            key=lambda kv: (-kv[1], kv[0]))]
 
 
 class LoggingDict(dict):
@@ -128,19 +177,7 @@ class LoggingDict(dict):
             sid = self.token.sentence.id
             tid = self.token.id
             msg = f"{key} changed from {old} to {value} for '{self.token.form}'" if old not in [None, '', '_'] else f"{key} set to {value} for '{self.token.form}'"
-
-            module = 'conversion'
-
-            for frame in inspect.stack()[1:]:
-                path = frame.filename.replace('\\', '/')
-                parts = path.split('ud_converter/')
-                if len(parts) == 2 and parts[1].startswith('dependency/'):
-                    # slice off 'dependency/' to get subpath without leading slash
-                    rel = parts[1][len('dependency/'):]  # correct slicing inclusive of slash
-                    rel = rel.rsplit('.', 1)[0]
-                    module = rel.replace('/', '.')
-                    break
-            ChangeCollector.record(sid, tid, msg, module=module, level='DEBUG')
+            ChangeCollector.record(sid, tid, msg, module=calling_module(), level='DEBUG')
 
     def update(self, *args, **kwargs):
         for k, v in dict(*args, **kwargs).items():
