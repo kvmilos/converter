@@ -320,8 +320,8 @@ XPOS: automatic with corrections
 Features: converted from manual
 Relations: converted from manual
 Contributors: Tomaszek, Kamil; Wróblewska, Alina; Wieczorek, Aleksandra
-Contributing: elsewhere
-Contact: kt.tomaszek@student.uw.edu.pl
+Contributing: here
+Contact: kamiltomaszek@icloud.com
 ===============================================================================
 </pre>
 """
