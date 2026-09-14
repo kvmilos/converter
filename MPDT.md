@@ -6,10 +6,25 @@
 - `manim1` &rArr; `Gender=Masc`, `Animacy=Hum`, `Number=<number>`
 - `manim2` &rArr; `Gender=Masc`, `Animacy=Nhum`, `Number=<number>`
 - `m` &rArr; `Gender=Masc`, `Number=<number>`
+- `mnanim` &rArr; `Gender=Masc`, `Animacy=Inan`, `Number=<number>`
 - `f` &rArr; `Gender=Fem`, `Number=<number>`
 - `n` &rArr; `Gender=Neut`, `Number=<number>`
-- `p1` &rArr; `Gender=Masc`, `Animacy=Hum`, `Number=Ptan`
-- `p2` &rArr; `Gender=Neut`, `Number=Ptan`
+- `p1` &rArr; `Gender=Masc`, `Animacy=Hum`, `Number=Ptan|Plur`
+- `p2` &rArr; `Gender=Neut`, `Number=Ptan|Plur`
+
+`p1` i `p2` to rodzaje KorBy 1 (tylko MPDT_1 i MPDT_3). `Number=Ptan` tylko dla
+fleksemu `subst`; dla pozostałych `Number=Plur`. Fleksem `ppron12` traci w KorBie 2.0
+rodzaj całkowicie, więc dostaje samą liczbę. Regułę ustalono na MPDT_2000, który jest
+MPDT_1 przetagowanym w KorBie 2.0, a więc wprost pokazuje, czym każdy ze 142 tokenów
+stał się później (`subst`+`p2` &rArr; `n:pt` w 64 na 64 wypadkach).
+
+```f(aspect)```:
+- `perf` &rArr; `Aspect=Perf`
+- `imperf` &rArr; `Aspect=Imp`
+- `biasp` &rArr; `Aspect=Imp,Perf`
+
+Czasownik dwuaspektowy jest i dokonany, i niedokonany; UD zapisuje to jako
+wartość wielokrotną, którą walidator dla polszczyzny przyjmuje.
 
 ```re_arabic``` finds Arabic numerals
 
@@ -33,7 +48,7 @@ lemma_based_upos -> pos_specific_upos
 
 #### 1.1.1. subst (rzeczownik)
 Format: `subst : number : case : gender [ : subgender ]`\
-`subst : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2 [ : pt ]`
+`subst : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim [ : pt ]`
 
 - co, kto &rArr; `PRON` + `PronType=Int,Rel`
 - któż, cóż &rArr; `PRON` + `PronType=Int`
@@ -49,7 +64,7 @@ Format: `subst : number : case : gender [ : subgender ]`\
 
 #### 1.2.1. num (liczebnik główny)
 Format: `num : number : case : gender`\
-`num : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2`
+`num : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim`
 
 `f(gender)` + `Case=<case>`
 
@@ -62,19 +77,19 @@ if not set in lemma_based_upos:
 
 #### 1.2.2. numcol (liczebnik zbiorowy)
 Format: `numcol : number : case : gender`\
-`numcol : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2`
+`numcol : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim`
 
 ^^^ [num](#121-num-liczebnik-główny) ^^^
 
 #### 1.2.3. adjnum (liczebnik przymiotnikowy)
 Format: `adjnum : number : case : gender : degree`\
-`adjnum : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2 : pos|com|sup`
+`adjnum : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim : pos|com|sup`
 
  ^^^ [adj](#131-adj-przymiotnik-i-zaimek-przymiotny) + `NumType=Ord` ^^^
 
 #### 1.2.4. advnum (przysłówek liczebnikowy)
 Format: `advnum : number : case : gender : degree`\
-`advnum : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2 : pos|com|sup`
+`advnum : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim : pos|com|sup`
 
  ^^^ [adv](#141-adv-przysłówek) + `NumType=Ord` ^^^
 
@@ -82,7 +97,7 @@ Format: `advnum : number : case : gender : degree`\
 
 #### 1.3.1. adj (przymiotnik i zaimek przymiotny)
 Format: `adj : number : case : gender : degree`\
-`adj : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2 : pos|com|sup`\
+`adj : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim : pos|com|sup`\
 np. "którzy", "chwalebne"
 
 - jaki, który &rArr; `DET` + `Case=<case>` + `f(gender)` + `PronType=Int,Rel`
@@ -109,7 +124,7 @@ np. "biało" w "biało-czerwona"
 
 #### 1.3.3. adjb (przymiotnik w odmianie niezłożonej)
 Format: `adjb : number : case : gender : degree`\
-`adjb : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2 : pos|com|sup`
+`adjb : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim : pos|com|sup`
 
 ^^^ [adj](#131-adj-przymiotnik-i-zaimek-przymiotny) + `Variant=Short` ^^^
 
@@ -182,6 +197,10 @@ Format: `comp`
 Format: `part : vocalicity`\
 `part : nwok|wok`
 
+Tag `qub` jest w Korbie 2.0 nazwą tej samej klasy i jest traktowany jako alias
+`part` (MPDT 3 używa obu: 301 wystąpień `qub` obok 384 `part`, przy czym 29
+lematów pojawia się pod obydwoma tagami).
+
 - się &rArr; `PRON` + `PronType=Prs,Reflex=Yes`
 - by, niech, niechaj, niechże, niechby &rArr; `AUX`
 - nie &rArr; `PART` + `Polarity=Neg`
@@ -217,6 +236,11 @@ Format: `praet : number : gender : aspect [ : agglutination ]`\
 
 - być, bywać &rArr; `AUX` + `f(gender)` + `Aspect=<aspect>,VerbForm=Fin,Tense=Past,Voice=Act,Mood=Ind`
 - _ &rArr; `VERB` + `f(gender)` + `Aspect=<aspect>,VerbForm=Fin,Tense=Past,Voice=Act,Mood=Ind`
+
+Dla `VERB` dochodzi `Agglutination=Agl|Nagl` (`agl` &rArr; `Agl`, `nagl` &rArr; `Nagl`),
+czyli informacja, czy forma zachowuje temat przyjmujący ruchomą końcówkę (`mógł`
+obok `móg`). UD dopuszcza tę kategorię wyłącznie na `VERB`; żadna forma `być` nie
+jest nią w korpusach oznaczona.
 
 #### 1.10.4. impt (rozkaźnik)
 Format: `impt : number : person : aspect`\
@@ -260,7 +284,7 @@ Format: `pant : aspect`\
 
 #### 1.10.10. pact (imiesłów przymiotnikowy czynny)
 Format: `pact : number : case : gender : aspect : negation : degree`\
-`pact : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2 : imperf : aff|neg : pos|com|sup`
+`pact : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim : imperf : aff|neg : pos|com|sup`
 
 `ADJ` + `f(gender)` + `Case=<case>,Aspect=<aspect>,Polarity=<negation>,VerbForm=Part,Voice=Act`
 
@@ -271,19 +295,19 @@ Format: ??? (brak wystąpień)
 
 #### 1.10.12. ppas (imiesłów przymiotnikowy bierny)
 Format: `ppas : number : case : gender : aspect : negation : degree`\
-`ppas : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2 : perf|imperf|biasp : aff|neg : pos|com|sup`
+`ppas : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim : perf|imperf|biasp : aff|neg : pos|com|sup`
 
 `ADJ` + `f(gender)` + `Case=<case>,Aspect=<aspect>,Polarity=<negation>,VerbForm=Part,Voice=Pass`
 
 #### 1.10.13. ppasb (imiesłów przymiotnikowy bierny odmieniony niezłożonie)
 Format: `ppasb : number : case : gender : aspect : negation : degree`\
-`ppasb : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2 : perf|imperf|biasp : aff|neg : pos|com|sup`
+`ppasb : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim : perf|imperf|biasp : aff|neg : pos|com|sup`
 
 ^^^ [ppas](#11012-ppas-imiesłów-przymiotnikowy-bierny) + `Variant=Short` ^^^
 
 #### 1.10.14. ppraet (imiesłów przeszły)
 Format: `ppraet : number : case : gender : aspect : negation`\
-`ppraet : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2 : perf|imperf|biasp : aff|neg`
+`ppraet : sg|du|pl : nom|gen|dat|acc|inst|loc|voc : f|n|m|p1|p2|manim1|manim2|mnanim : perf|imperf|biasp : aff|neg`
 
 ^^^ [ppas](#11012-ppas-imiesłów-przymiotnikowy-bierny) ^^^
 
@@ -295,7 +319,7 @@ Format: `fut : number : person : aspect`\
 
 #### 1.10.16. plusq (czasownik być jako wykładnik czasu zaprzeszłego)
 Format: `plusq : number : gender : aspect`\
-`plusq : sg|du|pl : f|n|m|p1|p2|manim1|manim2 : perf|imperf|biasp`
+`plusq : sg|du|pl : f|n|m|p1|p2|manim1|manim2|mnanim : perf|imperf|biasp`
 
 - być, bywać &rArr; `AUX` + `f(gender)` + `Aspect=<aspect>,VerbForm=Fin,Tense=Past,Voice=Act,Mood=Ind`
 
@@ -316,7 +340,7 @@ Format: `agltaor : number : person : aspect : vocalicity`\
 
 #### 1.10.19. winien (czasownik typu wynien)
 Format: `winien : number : gender : aspect`\
-`winien : sg|du|pl : f|n|m|p1|p2|manim1|manim2 : perf|imperf|biasp`
+`winien : sg|du|pl : f|n|m|p1|p2|manim1|manim2|mnanim : perf|imperf|biasp`
 
 `VERB` + `f(gender)` + `Aspect=<aspect>,VerbForm=Fin,Tense=Pres,Voice=Act,Mood=Ind,VerbType=Mod`
 
@@ -341,11 +365,27 @@ Format: `brev : fullstoppedness`\
 - _ &rArr; `ADV`
 `Abbr=Yes`
 
+Przed listami odziedziczonymi po NKJP (powyżej) sprawdzana jest tablica skrótów
+średniopolskich `MIDDLE_POLISH_ABBREVIATIONS`: 90 lematów, których tamte listy
+nie obejmują, a które bez niej wpadały do `ADV` (253 z 475 tokenów `brev`).
+Skrót dostaje część mowy swojego rozwinięcia -- tak samo robi UD_Polish-PDB ze
+wszystkimi 2170 swoimi skrótami -- czyli `jegomość`, `korzec`, `floren` to
+`NOUN`, `jaśnie_wielmożny` to `ADJ`, `jego`, `jej` to `PRON`, a `mój`, `wasz` to
+`DET`.
+
+`Abbr=Yes` jest dopuszczone dla polszczyzny wyłącznie na `ADJ`, `ADP`, `ADV`,
+`NOUN`, `PART`, `PROPN` i `X`, więc skrócony zaimek i określnik zachowują swoją
+część mowy, ale idą bez tej kategorii; dostają za to `PronType`, którego
+walidator wymaga od każdego `PRON` i `DET`.
+
 #### 1.11.2. frag (człon wyrażenia)
 Format: `frag`
 
-- dala, niemiara, naprzeciwka, ciemku, mimo, oścież, dwójnasób, wespół, oślep, trochu, młodu, cna, bezcen, dzieju, łupnia, mać, schwał, wskroś, wznak, zacz, przemian, zamian, 1a. &rArr; `X`
-- _ &rArr; `X` + `Foreign=Yes`
+- de &rArr; `X` + `Foreign=Yes`
+- _ &rArr; `X`
+
+Człony wyrażeń są w przeważającej części polskie (`kroć`, `sześć`, `niwecz`,
+`współ`), więc `Foreign=Yes` dostaje tylko zamknięta lista członów obcych.
 
 #### 1.11.3. interp (znak interpunkcyjny)
 Format: `interp`
@@ -370,17 +410,27 @@ Format: `interp`
 #### 1.11.4. xxx (ciało obce)
 Format: `xxx`
 
-`X` + `Foreign=Yes`
+`X`
+
+`Foreign=Yes` znaczy, że wyraz należy do innego języka, a nie że jest dla
+taggera niejasny, więc fleksemy wyrazów nierozpoznanych go nie dostają.
 
 #### 1.11.5. dig (zapis cyfrowy arabski)
 Format: `dig`
 
-`X` + `NumForm=Digit`
+`NUM` + `NumForm=Digit`
+
+Liczba zapisana cyfrą liczy rzeczownik dokładnie tak jak liczebnik zapisany
+słowem, więc musi być `NUM`, zanim ruszy konwersja składniowa: to na `upos`
+opiera się odwrócenie frazy liczebnikowej i tabela etykiet.
+`NumType` celowo nie jest ustawiany -- polszczyzna średniopolska zapisuje cyfrą
+także liczebniki porządkowe (`Roku 1535`, `4 Lutego`), a fleksem `dig` tego nie
+rozróżnia.
 
 #### 1.11.6. romandig (zapis cyfrowy rzymski)
 Format: `romandig`
 
-`X` + `NumForm=Roman`
+`NUM` + `NumForm=Roman`
 
 #### 1.11.7. ignndm (wyraz nieodmieniony o niejasnej funkcji)
 Format: ??? (brak wystąpień)
@@ -388,7 +438,7 @@ Format: ??? (brak wystąpień)
 #### 1.11.8. ign (wyraz o niejasnej funkcji i niejaslej lematyzacji)
 Format: `ign`
 
-`X` + `Foreign=Yes`
+`X`
 
 #### ???? 1.11.9. sym (symbol)
 Format: `sym`
@@ -512,6 +562,27 @@ Format: `incert`
 
 #### 2.1.55. vocative - relacja między predykatem zdania a rzeczownikiem w wołaczu
 
+#### 2.1.56. cneg - znacznik negacji `nie`, którego nadrzędnikiem nie jest czasownik, lecz negowany składnik
+
+Występuje w konstrukcjach typu `nie tylko ... ale i`, `nie przeto, aby ...`,
+`nie zaostrzony gniewem, ale poruszony użaleniem`. W korpusach 93 wystąpienia.
+Konwersja traktuje go tak samo jak [2.1.40. neg](#2140-neg---znacznik-negacji-nie-którego-nadrzędnikiem-jest-czasownik-lub-inny-składnik),
+tj. daje `advmod:neg`.
+
+#### 2.1.57. obj_purp - argument wskazujący cel czynności
+
+Np. `sejmu czekać`, `potrzebom wystarczają`. W korpusach 6 wystąpień.
+Konwersja daje `iobj`, jak dla pozostałych etykiet `obj_*`.
+
+#### 2.1.58. obj_factor - argument będący czynnikiem umożliwiającym czynność lub stan
+
+Np. `dostatkami kijowskimi posilony`. W korpusach 4 wystąpienia.
+Konwersja daje `iobj`, jak dla pozostałych etykiet `obj_*`.
+
+> Etykiety 2.1.56-2.1.58 nie figurują w oryginalnym opisie; zostały opisane na
+> podstawie wystąpień w czterech wydaniach korpusu i dlatego stoją poza
+> porządkiem alfabetycznym.
+
 ### 2.2 podrzędniki rzeczownika
 
 #### 2.2.1. adjunct
@@ -597,3 +668,16 @@ nie ma w danych
 ## 3. Pytania / problemy
 
 - NumType=Sets poczytać
+
+## 4. Normalizacja danych źródłowych (corrector.py)
+
+Dane źródłowe (`data/original/`) poddawane są zautomatyzowanej normalizacji (`corrector.py`) do postaci `data/corrected_new/`. Każda różnica między danymi wejściowymi a skorygowanymi jest audytowana przez `tools/audit_corrections.py`:
+
+1. `tag-feats-resync` (468 wystąpień): resynchronizacja liczby wartości w tagu pozycyjnym (kolumna 5) na podstawie kolumny FEATS (kolumna 6).
+2. `zneut-typo` (266 wystąpień): korekta literówki w wartości akcentowości `zneut` &rArr; `neut` (w tagu pozycyjnym i kolumnie FEATS).
+3. `pos-trim` (7 wystąpień): obcięcie nadmiarowych cech doklejonych do kolumny POS (kolumna 4) — pozostawienie samego fleksemu.
+4. `aglt-lemma` (2 wystąpienia): wymuszenie lematu `być` dla klityk aglutynacyjnych (zamiast lematu tożsamego z formą powierzchniową).
+5. `n2-withdrawn` (1 wystąpienie): korekta wycofanej z tagsetu wartości rodzaju `n2` &rArr; `n`.
+6. `gender-m-vs-feats-n` (1 wystąpienie): rozstrzygnięcie sprzeczności między tagiem pozycyjnym (`m`) a FEATS (`n`) na korzyść FEATS.
+7. `feats-colon-to-pipe` (reguła defensywna): zamiana dwukropków na pionowe kreski w kolumnie FEATS.
+8. `maniem1-typo` (reguła defensywna): korekta literówki `maniem1` &rArr; `manim1`.
