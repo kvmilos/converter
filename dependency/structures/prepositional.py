@@ -5,8 +5,8 @@ The conversion follows Universal Dependencies guidelines, making the complement
 of the preposition the head of the prepositional phrase and attaching the
 preposition to its complement with a 'case' relation.
 """
-from utils.logger import ChangeCollector
 from utils.classes import Sentence, Token
+from utils.logger import ChangeCollector
 
 
 def convert_prepositional(s: Sentence) -> None:
@@ -64,11 +64,7 @@ def convert_pp(prep: Token, gov: Token, t: Token) -> None:
                 conj_comp = t.gov.children_with_label('comp')
 
                 if not conj_comp:
-                    if prep.dep_label == 'comp' and gov and gov.upos in ['VERB', 'ADV']:
-                        # Handle orphaned obliques
-                        prep.udep_label = 'obl:orphan'
-                    else:
-                        ChangeCollector.record(t.sentence.id, t.id, f"The preposition '{prep.form}' has no complements", module="structures.prepositional5", level='WARNING')
+                    ChangeCollector.record(t.sentence.id, t.id, f"The preposition '{prep.form}' has no complements", module="structures.prepositional5", level='WARNING')
                 else:
                     if len(conj_comp) == 1:
                         # Attach the complement to the super-governor
@@ -88,6 +84,9 @@ def convert_pp(prep: Token, gov: Token, t: Token) -> None:
                             gov.dep_label = prep.dep_label
                     else:
                         ChangeCollector.record(t.sentence.id, t.id, f"The preposition '{prep.form}' has {len(conj_comp)} complements: {[c.form for c in conj_comp]}", module="structures.prepositional8", level='WARNING')
+            elif prep.dep_label == 'comp' and gov and gov.upos in ['VERB', 'ADV']:
+                # Handle orphaned obliques
+                prep.udep_label = 'obl:orphan'
             else:
                 ChangeCollector.record(t.sentence.id, t.id, f"The preposition '{prep.form}' has no complements", module="structures.prepositional88", level='WARNING')
         else:

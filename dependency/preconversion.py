@@ -5,8 +5,50 @@ This module handles preliminary adjustments to tokens before the main
 dependency structure conversion takes place, such as correcting POS tags
 based on syntactic context.
 """
-from utils.logger import ChangeCollector
 from utils.classes import Sentence
+from utils.constants import IMPERATIVE_PARTICLES
+from utils.logger import ChangeCollector
+
+# Two-word coordinators, given as (lemma of the conjunction, lemma of the second
+# half). They are the Polish analogue of Swedish `vare sig`, which the UD page on
+# `fixed` cites by name, and belong together as a `cc` plus a `fixed` dependent.
+#
+# The annotators recorded them inconsistently: most are labelled `mwe` in the
+# source and the converter then builds the right tree unaided, but a handful were
+# typed `adjunct` or `adjunct_emph` and came out as emphatic adverbials instead.
+# Normalising the label here is what makes the general pass apply to all of them,
+# and is why none of these needed a hand-written correction.
+CORRELATIVE_COORDINATORS = frozenset({
+    ('abo', 'li'), ('abo', 'też'), ('albo', 'li'), ('albo', 'też'),
+    ('ale', 'i'), ('ale', 'też'), ('bądź', 'to'), ('bądź', 'też'),
+    ('czy', 'li'), ('czy', 'to'), ('czyli', 'to'), ('jak', 'i'),
+    ('jako', 'i'), ('jako', 'to'), ('jako', 'też'), ('oraz', 'i'),
+    ('tak', 'i'),
+})
+
+
+def normalise_correlative_coordinators(s: Sentence) -> None:
+    """
+    Labels the second half of a two-word coordinator ``mwe``.
+
+    Only an immediately following token that the annotator already attached to
+    the conjunction qualifies, so an unrelated `to` or `i` elsewhere in the
+    sentence is never caught.
+
+    :param Sentence s: The sentence containing tokens to preprocess
+    """
+    for t in s.tokens:
+        partner = t.next
+        if (partner is None or partner.dep_label == 'mwe'
+                or partner.gov is not t
+                or (t.lemma, partner.lemma) not in CORRELATIVE_COORDINATORS):
+            continue
+        ChangeCollector.record(t.sentence.id, partner.id,
+                               f"'{t.form} {partner.form}' is a two-word coordinator, so "
+                               f"'{partner.form}' is relabelled from '{partner.dep_label}' to 'mwe'",
+                               module="preconversion.correlatives")
+        partner.dep_label = 'mwe'
+
 
 
 def preconversion(s: Sentence) -> None:
@@ -22,6 +64,7 @@ def preconversion(s: Sentence) -> None:
 
     :param Sentence s: The sentence containing tokens to preprocess
     """
+    normalise_correlative_coordinators(s)
     for t in s.tokens:
         if not (t.upos == 'VERB' and t.dep_label == 'aux'):
             if (
@@ -34,7 +77,7 @@ def preconversion(s: Sentence) -> None:
                 ChangeCollector.record(t.sentence.id, t.id, f"ufeats changed from {old_feats} to {t.ufeats}", module="preconversion1")
 
             elif (t.upos == 'AUX' and t.pos not in ['aglt', 'cond']
-                  and not t.dep_label.startswith('aux') and t.lemma not in ['to', 'by', 'niech']
+                  and not t.dep_label.startswith('aux') and t.lemma not in ['to', 'by'] + IMPERATIVE_PARTICLES
                   and len(t.children) > 0 and (not t.children_with_ud_label('conj') or len(t.children_with_ud_label('conj')) > 1)
                   and (not t.children_with_ud_label('cc') or len(t.children_with_ud_label('cc')) > 1)
             ):

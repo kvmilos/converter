@@ -10,12 +10,13 @@ Usage:
 
 --tags-only: if present, only performs POS -> UPOS conversion.
 """
-import sys
 import logging
-from utils.io import read_conll, write_ud_conll, load_meta
-from utils.logger import setup_logging, ChangeCollector
-from morphosyntax.morphosyntax import convert_to_upos
+import sys
+
 from dependency.conversion import main as convert_dependencies
+from morphosyntax.morphosyntax import convert_to_upos
+from utils.io import load_meta, read_conll, write_ud_conll
+from utils.logger import ChangeCollector, setup_logging
 
 setup_logging()
 logger = logging.getLogger('ud_converter')
@@ -73,7 +74,7 @@ def main() -> None:
             # map each token.id to its position in the sentence for ordering
             token_order = {tok.id: idx for idx, tok in enumerate(sentence.tokens)}
             # sort events by sentence ID (as int) then by token position
-            events.sort(key=lambda e, to=token_order: (int(e[0]), to.get(e[1], float('inf'))))
+            events.sort(key=lambda e: (int(e[0] or 0), token_order.get(e[1], len(token_order))))
             # replay sorted events
             for sid, tid, module, level, msg in events:
                 mod = module or 'conversion'
@@ -87,6 +88,11 @@ def main() -> None:
 
     logger.info('Writing output to %s', output_file)
     write_ud_conll(sentences, output_file, meta_data, form)
+    summary = ChangeCollector.summary()
+    if summary:
+        logger.info('Warnings by pass:')
+        for line in summary:
+            logger.info('  %s', line)
     logger.info('Conversion completed.')
 
 

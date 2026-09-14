@@ -13,9 +13,10 @@ the head of the coordination structure and attaching coordinating conjunctions t
 the immediately succeeding conjunct.
 """
 import re
-from utils.logger import ChangeCollector
-from utils.classes import Sentence, Token
+
 from dependency.labels import convert_label as cl
+from utils.classes import Sentence, Token
+from utils.logger import ChangeCollector
 
 # Regular expressions for identifying shared dependents
 RE_SHARED = re.compile(r'^(subj|obj|adjunct|comp|cop|obl|cond|aux|vocative|app|pd|orphan|item|aglt|refl|imp|ne|cneg)')
@@ -212,15 +213,20 @@ def process_conjuncts(conjuncts: list[Token], main_c: Token, t: Token, gov: Toke
                 ChangeCollector.record(t.sentence.id, c.id, f"Adding eud {main_c.id}: 'conj' to '{c.form}'", module="structures.coordination-eud5")
                 c.eud = {main_c.id: 'conj'}
             if t.dep_label == 'conjunct' and (gov != t.gov2 or t.udep_label == '_'):
-                temp_c = min([cc for cc in gov.children_with_label('conjunct') if cc.udep_label == '_' or cc.ugov != cc.gov], key=lambda x: int(x.id))
-                temp_successors = [cc for cc in temp_c.children_with_label('conjunct') if cc.udep_label == '_' or cc.ugov != cc.gov]
-                if temp_successors:
-                    temp2 = min(temp_successors, key=lambda x: int(x.id))
-                    ChangeCollector.record(t.sentence.id, c.id, f"Adding eud {temp_c.id}: 'conj' to '{temp2.form}'", module="structures.coordination-eud6")
-                    c.eud = {temp2.id: 'conj'}
-                else:
-                    ChangeCollector.record(t.sentence.id, c.id, f"Adding eud {temp_c.id}: 'conj' to '{temp_c.form}'", module="structures.coordination-eud7")
-                    c.eud = {temp_c.id: 'conj'}
+                # The enhanced 'conj' points at the nearest not-yet-converted
+                # conjunct of the governor. Some coordinations have none left
+                # by this point; then the plain conj edge added above stands.
+                pending = [cc for cc in gov.children_with_label('conjunct') if cc.udep_label == '_' or cc.ugov != cc.gov]
+                if pending:
+                    temp_c = min(pending, key=lambda x: int(x.id))
+                    temp_successors = [cc for cc in temp_c.children_with_label('conjunct') if cc.udep_label == '_' or cc.ugov != cc.gov]
+                    if temp_successors:
+                        temp2 = min(temp_successors, key=lambda x: int(x.id))
+                        ChangeCollector.record(t.sentence.id, c.id, f"Adding eud {temp_c.id}: 'conj' to '{temp2.form}'", module="structures.coordination-eud6")
+                        c.eud = {temp2.id: 'conj'}
+                    else:
+                        ChangeCollector.record(t.sentence.id, c.id, f"Adding eud {temp_c.id}: 'conj' to '{temp_c.form}'", module="structures.coordination-eud7")
+                        c.eud = {temp_c.id: 'conj'}
             else:
                 # shared argument, eg. "ministrowie i generałowie" - here is the conversion of the second conjunct, i.e. "generałowie"
                 if gov.id not in c.eud and gov.upos == 'CCONJ':
@@ -229,7 +235,8 @@ def process_conjuncts(conjuncts: list[Token], main_c: Token, t: Token, gov: Toke
                         if govc.udep_label == '_':
                             # if conjunct is a conjunction, then we have a coordination structure and we need to find the first conjunct of this coordination
                             if govc.pos == 'conj':
-                                enhanced_conjuncts.append(min([cc for cc in govc.children_with_label('conjunct') if cc.udep_label == '_'], key=lambda x: int(x.id)))
+                                nested = [cc for cc in govc.children_with_label('conjunct') if cc.udep_label == '_']
+                                enhanced_conjuncts.append(min(nested, key=lambda x: int(x.id)) if nested else govc)
                             else:
                                 enhanced_conjuncts.append(govc)
                     if enhanced_conjuncts:

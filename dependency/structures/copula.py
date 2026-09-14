@@ -14,9 +14,9 @@ The UD approach to copula constructions can be summarized as follows:
 3. The subject is attached to the nonverbal predicate with an appropriate relation.
 4. Other dependents of the copula are reattached to the nonverbal predicate.
 """
+from dependency.labels import convert_label as cl
 from utils.classes import Sentence, Token
 from utils.logger import ChangeCollector
-from dependency.labels import convert_label as cl
 
 
 def convert_copula(s: Sentence) -> None:
@@ -29,6 +29,13 @@ def convert_copula(s: Sentence) -> None:
     :param Sentence s: The sentence to convert
     """
     for t in s.tokens:
+        # A copula that has already been converted keeps its source dep_label,
+        # so it still looks like a conjunct or a predicative complement of the
+        # head it was just attached to. Converting the same construction a
+        # second time would copy the literal label 'cop' onto the predicate.
+        if t.udep_label == 'cop':
+            continue
+
         # Check for copula verbs with lemma 'to'
         if t.lemma == 'to' and t.pos == 'pred' and t.gov_id:
             # Check for different types of predicative expressions
@@ -52,7 +59,8 @@ def convert_copula(s: Sentence) -> None:
 
         # Check for coordinated copula constructions
         elif t.upos == 'CCONJ' and len(t.children_with_label('conjunct')) > 1:
-            if t.children_with_label('conjunct')[0].lemma in ['być', 'bywać']:
+            first_conjunct = t.children_with_label('conjunct')[0]
+            if first_conjunct.lemma in ['być', 'bywać'] and first_conjunct.udep_label != 'cop':
                 if t.children_with_label('pd') and t.gov:
                     if len(t.children_with_label('pd')) == 1:
                         convert_coordinated_copula(t, t.gov)

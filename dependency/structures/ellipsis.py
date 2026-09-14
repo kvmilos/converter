@@ -16,8 +16,8 @@ we use the 'orphan' relation when attaching other non-functional dependents to t
 Dependents are considered for promotion in the following order:
 nsubj > obj > iobj > obl > advmod > csubj > xcomp > ccomp > advcl > dislocated > vocative
 """
-from utils.logger import ChangeCollector
 from utils.classes import Sentence, Token
+from utils.logger import ChangeCollector
 
 
 def convert_ellipsis(s: Sentence) -> None:

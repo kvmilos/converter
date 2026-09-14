@@ -11,8 +11,8 @@ Universal Dependencies guidelines, including:
 These corrections ensure that the final dependency graph adheres to
 Universal Dependencies constraints on which nodes can have dependents.
 """
-from utils.logger import ChangeCollector
 from utils.classes import Sentence, Token
+from utils.logger import ChangeCollector
 
 
 def edges_correction(s: Sentence) -> None:

@@ -230,7 +230,6 @@ def subordinating_conjunction(t: Token) -> None:
 
     :param Token t: The subordinating conjunction token
     """
-
     if not t.gov:
         ChangeCollector.record(t.sentence.id, t.id, f"Subordinating conjunction has no governor: '{t.form}'", module="structures.subordination24", level="WARNING")
         return

@@ -5,16 +5,16 @@ This module handles the complete pipeline for converting dependency structures,
 including preprocessing, structural conversions, and label mapping according to
 Universal Dependencies guidelines.
 """
-from utils.classes import Sentence
+from dependency.edges import edges_correction
+from dependency.labels import labels_conversion
+from dependency.postconversion import postconversion
 from dependency.preconversion import preconversion
+from dependency.structures.coordination import convert_coordination
+from dependency.structures.copula import convert_copula
 from dependency.structures.numeral import convert_numeral
 from dependency.structures.prepositional import convert_prepositional
-from dependency.structures.copula import convert_copula
 from dependency.structures.subordination import convert_subordination
-from dependency.structures.coordination import convert_coordination
-from dependency.labels import labels_conversion
-from dependency.edges import edges_correction
-from dependency.postconversion import postconversion
+from utils.classes import Sentence
 
 
 def main(s: Sentence) -> None:

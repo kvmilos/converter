@@ -6,9 +6,11 @@ Dependency Treebank format to Universal Dependencies format, considering the
 specific syntactic context of each token to determine the appropriate UD label.
 """
 import logging
+
 from utils.classes import Sentence, Token
-from utils.constants import PARTICLES
+from utils.constants import IMPERATIVE_PARTICLES, PARTICLES
 from utils.logger import ChangeCollector
+
 logger = logging.getLogger('ud_converter.dependency.labels')
 
 
@@ -83,9 +85,10 @@ def convert_label(t: Token, gov: Token | None = None, n: Token | None = None, re
             or t.upos in ['ADJ', 'NOUN', 'PRON', 'PROPN'] and t.children_with_ud_label('mark') and t.children_with_ud_label('cop')
             or t.upos in ['VERB']
         ):
-            return 'advcl:cmpr'
+            return 'advcl:cmp'
         else:
-            return 'obl:cmpr'
+            return 'obl:cmp'
+
     # direct speech
     elif n.dep_label == 'adjunct_qt':
         return 'parataxis:obj'
@@ -181,7 +184,7 @@ def convert_label(t: Token, gov: Token | None = None, n: Token | None = None, re
     elif n.dep_label == 'refl' and t.lemma in ['się', 'siebie']:
         return 'expl:pv'
     # imperative auxiliary
-    elif n.dep_label == 'imp' and t.lemma in ['niech', 'niechaj', 'niechże', 'niechby']:
+    elif n.dep_label == 'imp' and t.lemma in IMPERATIVE_PARTICLES:
         return 'aux:imp'
     # object
     elif n.dep_label == 'obj':
@@ -251,9 +254,12 @@ def convert_label(t: Token, gov: Token | None = None, n: Token | None = None, re
     # compound
     elif n.dep_label == 'cond' and t.lemma == 'by':
         return 'aux:cnd'
-    # mobile inflection
-    elif n.dep_label == 'aglt' and t.lemma == 'być':
+    # mobile inflection: the agglutinate is always a form of 'być', so trust the
+    # POS tag rather than the lemma, which is occasionally mis-annotated as the
+    # surface form (e.g. 'ś') and would otherwise fall through to 'dep'.
+    elif n.dep_label == 'aglt' and t.pos in ['aglt', 'agltaor']:
         return 'aux:clitic'
+
     # negation
     elif n.dep_label in ['neg', 'cneg']:
         return 'advmod:neg'
@@ -488,7 +494,10 @@ def modifier(t: Token, gov: Token | None, label: str) -> str:
             else:
                 return adverbial(t)
 
-        elif t.upos == 'X' and t.pos in ['dig', 'romandig', 'ign']:
+        # Digits and Roman numerals are NUM and are caught by the NUM branch
+        # above, which gives them 'nmod' as UD asks for identifying numbers
+        # ('Psalmu 72'). Only genuinely unanalysable tokens reach this point.
+        elif t.upos == 'X' and t.pos == 'ign':
             return 'amod'
 
         elif t.upos == 'ADP' and label == 'adjunct_attrib':
